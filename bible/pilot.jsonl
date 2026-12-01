@@ -1,0 +1,3 @@
+{"id": "S1", "type": "literal", "query": "the Lord is my shepherd", "refs": ["Psalms 23:1"]}
+{"id": "S2", "type": "literal", "query": "love thy neighbour as thyself", "refs": ["Matthew 22:39", "Mark 12:31", "Luke 10:27", "Leviticus 19:18", "Romans 13:9", "Galatians 5:14", "James 2:8", "Matthew 19:19"]}
+{"id": "S3", "type": "paraphrase", "query": "someone helps an injured stranger", "refs": ["Luke 10:30-35"], "oracle_hint": "Samaritan"}

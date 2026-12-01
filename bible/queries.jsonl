@@ -1,0 +1,60 @@
+{"id": "L01", "type": "literal", "query": "in the beginning God created the heaven and the earth", "refs": ["Genesis 1:1"]}
+{"id": "L02", "type": "literal", "query": "the Lord is my shepherd I shall not want", "refs": ["Psalms 23:1"]}
+{"id": "L03", "type": "literal", "query": "Jesus wept", "refs": ["John 11:35"]}
+{"id": "L04", "type": "literal", "query": "God so loved the world that he gave his only begotten Son", "refs": ["John 3:16"]}
+{"id": "L05", "type": "literal", "query": "let there be light", "refs": ["Genesis 1:3"]}
+{"id": "L06", "type": "literal", "query": "vanity of vanities all is vanity", "refs": ["Ecclesiastes 1:2", "Ecclesiastes 12:8"]}
+{"id": "L07", "type": "literal", "query": "a soft answer turneth away wrath", "refs": ["Proverbs 15:1"]}
+{"id": "L08", "type": "literal", "query": "charity suffereth long and is kind", "refs": ["1 Corinthians 13:4"]}
+{"id": "L09", "type": "literal", "query": "beat their swords into plowshares", "refs": ["Isaiah 2:4", "Micah 4:3"]}
+{"id": "L10", "type": "literal", "query": "am I my brother's keeper", "refs": ["Genesis 4:9"]}
+{"id": "L11", "type": "literal", "query": "the wages of sin is death", "refs": ["Romans 6:23"]}
+{"id": "L12", "type": "literal", "query": "to every thing there is a season", "refs": ["Ecclesiastes 3:1"]}
+{"id": "L13", "type": "literal", "query": "man shall not live by bread alone", "refs": ["Matthew 4:4", "Luke 4:4"]}
+{"id": "L14", "type": "literal", "query": "the truth shall make you free", "refs": ["John 8:32"]}
+{"id": "L15", "type": "literal", "query": "a time to be born and a time to die", "refs": ["Ecclesiastes 3:2"]}
+{"id": "L16", "type": "literal", "query": "our Father which art in heaven hallowed be thy name", "refs": ["Matthew 6:9", "Luke 11:2"]}
+{"id": "L17", "type": "literal", "query": "the race is not to the swift nor the battle to the strong", "refs": ["Ecclesiastes 9:11"]}
+{"id": "L18", "type": "literal", "query": "pride goeth before destruction", "refs": ["Proverbs 16:18"]}
+{"id": "L19", "type": "literal", "query": "faith hope charity these three", "refs": ["1 Corinthians 13:13"]}
+{"id": "L20", "type": "literal", "query": "eye for eye tooth for tooth", "refs": ["Exodus 21:24", "Leviticus 24:20", "Deuteronomy 19:21", "Matthew 5:38"]}
+{"id": "P01", "type": "paraphrase", "query": "someone helps an injured stranger lying by the road", "refs": ["Luke 10:30-35"]}
+{"id": "P02", "type": "paraphrase", "query": "a shepherd kid takes down a huge soldier with a rock", "refs": ["1 Samuel 17:48-51"]}
+{"id": "P03", "type": "paraphrase", "query": "a prophet ends up inside a sea creature for three days", "refs": ["Jonah 1:17"]}
+{"id": "P04", "type": "paraphrase", "query": "a flood wipes out everyone except one family on a boat", "refs": ["Genesis 7:17-23"]}
+{"id": "P05", "type": "paraphrase", "query": "a young man blows his family money on partying and his dad throws him a feast when he comes back", "refs": ["Luke 15:13-24"]}
+{"id": "P06", "type": "paraphrase", "query": "first miracle at a wedding party where the drinks ran out", "refs": ["John 2:1-10"]}
+{"id": "P07", "type": "paraphrase", "query": "a small lunch ends up feeding a crowd of thousands", "refs": ["Matthew 14:17-21", "Mark 6:38-44", "Luke 9:13-17", "John 6:9-13"]}
+{"id": "P08", "type": "paraphrase", "query": "he strolled across the lake at night and his friends thought he was a ghost", "refs": ["Matthew 14:25-27", "Mark 6:48-50", "John 6:19"]}
+{"id": "P09", "type": "paraphrase", "query": "looking back at the destroyed city cost her her life", "refs": ["Genesis 19:26"]}
+{"id": "P10", "type": "paraphrase", "query": "the city fortifications came down after a week of marching and horn blasts", "refs": ["Joshua 6:15-20"]}
+{"id": "P11", "type": "paraphrase", "query": "a haircut made the strongman weak", "refs": ["Judges 16:17-19"]}
+{"id": "P12", "type": "paraphrase", "query": "a guy survives a night locked up with big cats", "refs": ["Daniel 6:16-22"]}
+{"id": "P13", "type": "paraphrase", "query": "three friends come out of a blazing oven unharmed", "refs": ["Daniel 3:24-27"]}
+{"id": "P14", "type": "paraphrase", "query": "a king suggests cutting a baby in half to find out who the real mom is", "refs": ["1 Kings 3:24-27"]}
+{"id": "P15", "type": "paraphrase", "query": "daylight was extended so an army could finish fighting", "refs": ["Joshua 10:12-14"]}
+{"id": "P16", "type": "paraphrase", "query": "a follower claims three times he never met him and then a bird calls", "refs": ["Matthew 26:69-75", "Mark 14:66-72", "Luke 22:55-62", "John 18:25-27"]}
+{"id": "P17", "type": "paraphrase", "query": "a short rich official goes up a tree to get a look at him", "refs": ["Luke 19:1-6"]}
+{"id": "P18", "type": "paraphrase", "query": "a friend who had been dead for days walks out of the cave", "refs": ["John 11:39-44"]}
+{"id": "P19", "type": "paraphrase", "query": "a talking donkey scolds the man riding it", "refs": ["Numbers 22:28-30"]}
+{"id": "P20", "type": "paraphrase", "query": "jealous siblings sell the youngest into slavery to traders", "refs": ["Genesis 37:26-28"]}
+{"id": "R01", "type": "relational", "query": "Abraham leaves his homeland and family for a land God will show him", "refs": ["Genesis 12:1-5"]}
+{"id": "R02", "type": "relational", "query": "the mother of Samuel weeps and prays at the temple for a son", "refs": ["1 Samuel 1:10-11"]}
+{"id": "R03", "type": "relational", "query": "the brother of Moses makes a golden calf for the people", "refs": ["Exodus 32:1-4"]}
+{"id": "R04", "type": "relational", "query": "the great-grandmother of King David gleans barley in a field", "refs": ["Ruth 2:2-3"]}
+{"id": "R05", "type": "relational", "query": "the father of John the Baptist loses his voice after seeing an angel", "refs": ["Luke 1:18-22"]}
+{"id": "R06", "type": "relational", "query": "Jacob gives his favourite son a fancy coat", "refs": ["Genesis 37:3"]}
+{"id": "R07", "type": "relational", "query": "Paul is blinded by a light on the road to Damascus", "refs": ["Acts 9:3-9"]}
+{"id": "R08", "type": "relational", "query": "the successor of Elijah heals a poisoned spring", "refs": ["2 Kings 2:19-22"]}
+{"id": "R09", "type": "relational", "query": "the father of Solomon dances before the ark", "refs": ["2 Samuel 6:14-16"]}
+{"id": "R10", "type": "relational", "query": "Mordecai's cousin is crowned queen", "refs": ["Esther 2:17"]}
+{"id": "R11", "type": "relational", "query": "Jerubbaal asks for a sign with wet and dry wool", "refs": ["Judges 6:36-40"]}
+{"id": "R12", "type": "relational", "query": "Cephas tries to walk on the water toward Jesus and starts to sink", "refs": ["Matthew 14:28-31"]}
+{"id": "R13", "type": "relational", "query": "the first king of Israel secretly consults a medium", "refs": ["1 Samuel 28:7-8"]}
+{"id": "R14", "type": "relational", "query": "the king who built the temple asks God for wisdom instead of riches", "refs": ["1 Kings 3:5-13"]}
+{"id": "R15", "type": "relational", "query": "Daniel's friends Hananiah, Mishael and Azariah come out of the fire unhurt", "refs": ["Daniel 3:24-27"]}
+{"id": "R16", "type": "relational", "query": "Belteshazzar explains the writing on the wall", "refs": ["Daniel 5:25-28"]}
+{"id": "R17", "type": "relational", "query": "Moses' successor leads the people across the river on dry ground", "refs": ["Joshua 3:14-17"]}
+{"id": "R18", "type": "relational", "query": "the two people who were taken up to God without dying", "refs": ["Genesis 5:24", "2 Kings 2:11"], "need_all": true}
+{"id": "R19", "type": "relational", "query": "both times the waters parted for Israel, under Moses and under his successor", "refs": ["Exodus 14:21-22", "Joshua 3:16-17"], "need_all": true}
+{"id": "R20", "type": "relational", "query": "Abraham's wife finds it funny that she will have a child at her age", "refs": ["Genesis 18:11-13"]}

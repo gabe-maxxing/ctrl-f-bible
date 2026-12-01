@@ -1,0 +1,6 @@
+numpy>=2.0
+sentence-transformers>=5.0
+torch
+turbovec==1.1.2
+psutil
+matplotlib

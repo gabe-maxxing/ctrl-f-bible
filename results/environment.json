@@ -1,0 +1,15 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+  "numpy": "2.5.3",
+  "sqlite": "3.53.1",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "ncpu": 2,
+  "mem_total_kib": "8216140",
+  "swipl": "SWI-Prolog version 9.0.4 for x86_64-linux",
+  "date": "2026-12-01T23:36:42+0100",
+  "torch": "2.15.0+cpu",
+  "sentence_transformers": "6.3.0",
+  "turbovec": "1.1.2",
+  "transformers": "5.25.0"
+}

@@ -1,0 +1,6 @@
+indexes/
+data
+__pycache__/
+*.pyc
+rust/target/
+scaling/
