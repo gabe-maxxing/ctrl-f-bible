@@ -15,7 +15,7 @@
 \maketitle
 
 \begin{abstract}
-Ctrl-F finds the words you type; it misses the man who was ``wounded\ldots{} half dead'' when you search for an ``injured stranger''. Embeddings bridge that gap but want memory. We measure what three families of retrievers lose and what they cost when the \emph{whole} serving pipeline --- query encoder, rule engine, SQLite, and page cache faulted in from SSD --- is charged to one cgroup capped at 4\,GiB or 1\,GiB. On a KJV Bible set split into literal, paraphrased and relational questions (20 each) and on three BEIR sets, we find: (i) BM25 wins literal questions (hit@10 1.00 vs 0.75 for float32 dense) and loses paraphrases (0.25 vs 0.65); (ii) 4-bit TurboQuant vectors lose almost exactly the same queries as float32 (Jaccard of miss sets 0.90--0.98), while BM25 and dense miss largely \emph{different} queries (0.37--0.61); (iii) a SWI-Prolog alias/kinship layer fused with BM25 and 4-bit vectors gives the best Bible score, 0.77 vs 0.63 for BM25 (paired $\Delta$ +0.13, 95\% CI [+0.03, +0.25]), though its knowledge base was written by the same author as the queries; (iv) at corpus sizes up to 57k passages the 384-d encoder, not the index, sets the memory floor ($\approx$600\,MiB vs $\approx$60\,MiB for lexical); (v) at 10M\,$\times$\,768 a 4-bit TurboQuant index (3.88\,GB on disk) is OOM-killed under a 4\,GiB cap, 2-bit fits, and 1-bit codes stream from SSD under 1\,GiB. The motivating query --- ``someone helps an injured stranger lying by the road'' --- is missed by every method we tested.
+Ctrl-F finds the words you type; it misses the man who was ``wounded\ldots{} half dead'' when you search for an ``injured stranger''. Embeddings bridge that gap but want memory. We measure what three families of retrievers lose and what they cost when the \emph{whole} serving pipeline --- query encoder, rule engine, SQLite, and page cache faulted in from SSD --- is charged to one cgroup capped at 4\,GiB or 1\,GiB. On a KJV Bible set split into literal, paraphrased and relational questions (20 each) and on three BEIR sets, we find: (i) BM25 wins literal questions (hit@10 1.00 vs 0.75 for float32 dense) and loses paraphrases (0.25 vs 0.65); (ii) 4-bit TurboQuant vectors lose almost exactly the same queries as float32 (Jaccard of miss sets 0.90--0.98), while BM25 and dense miss largely \emph{different} queries (0.37--0.61); (iii) a SWI-Prolog alias/kinship layer fused with BM25 and 4-bit vectors gives the best Bible score, 0.77 vs 0.63 for BM25 (paired $\Delta$ +0.13, 95\% CI [+0.03, +0.25]), though its knowledge base was written by the same author as the queries; (iv) at corpus sizes up to 57k passages the 384-d encoder, not the index, sets the memory floor ($\approx$600\,MiB vs $\approx$60\,MiB for lexical); (v) at 10M\,$\times$\,768 a 4-bit TurboQuant index (3.88\,GB on disk) is OOM-killed under a 4\,GiB cap, 2-bit fits, and 1-bit codes stream from SSD under 1\,GiB. (vi) Going past the paper's 8$\times$, an int8 ONNX encoder, product quantisation with SSD rescoring and a single Rust process run the best Bible configuration (0.77) inside a 64\,MiB cap, about 10$\times$ less than the PyTorch pipeline needs. The motivating query --- ``someone helps an injured stranger lying by the road'' --- is missed by every method we tested.
 \end{abstract}
 
 \section{Introduction}
@@ -103,6 +103,40 @@ Table~\ref{tab:scale}. The 10M\,$\times$\,768 TurboQuant 4-bit index is 3.88\,GB
 \caption{1-bit scan p50 (ms), 4\,GiB cap\M.}\label{tab:kern}
 \end{table}
 
+
+\section{Going below the paper: from 600\,MiB to 64\,MiB}
+The paper we started from cut vector memory by 8$\times$. Section~4 showed that at our corpus sizes the \emph{encoder}, not the index, sets the floor. So we compressed both, and moved serving out of Python.
+
+\textbf{Encoder.} The same \texttt{all-MiniLM-L6-v2} weights, dynamically quantised to int8 and run with ONNX Runtime instead of PyTorch: the model file shrinks from 87\,MB to 22\,MB, query embeddings keep a mean cosine of 0.993 to the float32 PyTorch output\M, and quality is unchanged on Bible, SciFact and NFCorpus and 0.006 lower on FiQA (0.435 vs 0.441)\M.
+
+\textbf{Product quantisation (PQ).} Instead of one code per coordinate, PQ cuts the 384-d vector into $M$ sub-vectors and replaces each with one byte from a learned 256-entry codebook --- the ``batch several numbers into one code'' idea. At 16\,B per vector (0.33 bit per dimension) PQ alone loses quality (Bible 0.45 vs 0.65), but rescoring the top 200 with float32 rows read from SSD restores it exactly on the Bible and SciFact; on FiQA, 48\,B codes plus rescoring reach the int8-encoder ceiling of 0.435\M. A learned OPQ rotation improves PQ at 16\,B on all three BEIR sets (FiQA 0.292 vs 0.244) but not on the Bible (0.417 vs 0.450); 16\,B PCA+1-bit codes beat PQ16 only on FiQA (0.264)\M.
+
+\textbf{One Rust process.} We rewrote serving as a single Rust binary: ONNX int8 encoder, PQ scan, SQLite FTS5 BM25, RRF fusion, with SWI-Prolog as a child process for the rules. It returns rankings identical to the Python implementation (60/60 Bible queries for PQ16+rescore)\M.
+
+\begin{table*}[t]\centering\small
+\input{tables/lowmem.tex}
+\caption{Quality at the \emph{smallest} memory cap (MiB) under which each configuration ran without being OOM-killed\M. Caps tested: 1024 (yesterday), 600, 256, 128, 100, 64, 48. Bible: hit@10; BEIR: recall@10.}\label{tab:lowmem}
+\end{table*}
+
+Table~\ref{tab:lowmem}. The Rust hybrid of BM25, Prolog rules and PQ16 with rescoring scores 0.767 hit@10 on the Bible --- equal to the best configuration of Section~4 --- inside a 64\,MiB cap; it is OOM-killed at 48\,MiB, below the size of the int8 encoder plus runtime\M. The PyTorch float32 pipeline needs a 600\,MiB cap and is OOM-killed at 256\,MiB\M. Rust BM25 alone peaks at 9--27\,MiB\M.
+
+\textbf{Accounting check.} Our Python cgroup runner itself maps numpy and onnxruntime; shared-library pages already resident in its cgroup are not charged to the child. We therefore re-ran the Rust configurations from a bash-only runner (\texttt{scripts/cg\_run.sh}) that maps nothing, so every page the child touches is charged to it. All Rust configurations still ran at 64\,MiB with identical quality, including BM25 + Prolog + PQ16 + rescore (resident high-water mark 63\,MiB plus the Prolog child), and all dense ones were OOM-killed at 48\,MiB\M. Python-side peaks in this section may be understated by shared numpy pages.
+
+\textbf{Scaling the index (synthetic, cost only).} With random PQ codes at 10M vectors, holding the codes in RAM is OOM-killed under 128\,MiB even at 8\,B per vector (80\,MB of codes), whereas streaming them from SSD in 4\,MiB windows runs under 128\,MiB at every size we tried --- 8\,B, 16\,B and 48\,B per vector --- at a median of 57, 93 and 291\,ms per query including encoding\M. A three-stage cascade (8\,B codes in RAM $\to$ 48\,B codes from SSD for the top 1000 $\to$ float32 from SSD for the top 200) runs under 128\,MiB at 3M vectors\M\ and matches PQ16+rescore quality on the real sets\M.
+\begin{table}[t]\centering\small
+\resizebox{\columnwidth}{!}{\input{tables/synthetic.tex}}
+\caption{Median latency per query at 10M/3M synthetic vectors (Rust, 1 thread, encoder included)\M. \texttt{s}: codes streamed from SSD; \texttt{c8x48x200}: cascade.}\label{tab:syn}
+\end{table}
+
+\textbf{Two compression ideas from image coding.} JPEG = transform, quantise with a table that gives important coefficients more bits, then entropy-code. (i) \emph{Entropy coding} of PQ codes buys almost nothing: their order-0 entropy is 97--99.8\% of the raw size, because PQ training spreads codes uniformly; zstd on doc-sorted codes saves 2--33\%, but storing the permutation costs back most of it\M. (ii) \emph{Variance-based bit allocation} after a PCA rotation (a learned ``quantisation table'') beats PQ at equal bytes where the corpus is largest: FiQA recall@10 0.290 vs 0.244 at 16\,B and 0.348 vs 0.305 at 24\,B; it also wins on NFCorpus, ties on SciFact and loses on the Bible; with rescoring both converge\M\ (Table~\ref{tab:jpeg}). Small corpora under-train PQ's codebooks (fewer than 10k training vectors), which flatters the JPEG-style method there.
+\begin{table}[t]\centering\scriptsize
+\input{tables/jpeg.tex}
+\caption{PQ vs JPEG-style bit allocation at equal bytes per vector\M.}\label{tab:jpeg}
+\end{table}
+
+\textbf{Document-side SPLADE expansion.} A SPLADE document model (\texttt{naver/efficient-splade-VI-BT-large-doc}) appends up to 40 learned terms to every Bible passage at build time (35\,min on one CPU; index 8.2$\to$11.1\,MiB); queries stay plain BM25 with no model at query time. On its own it does not help (hit@10 0.617 vs 0.633; paraphrase unchanged at 0.25), but fused with PQ16+rescore it gives the highest Bible score we measured, 0.783 (CI [0.68, 0.88]), inside a 64\,MiB cap, with or without rules\M. That is +0.15 over BM25 (paired CI [+0.03, +0.28]) but only +0.017 over the rules hybrid (within noise)\M. Luke 10:30 is expanded with \emph{thieves, steal, killed, died} but not \emph{injured}, and P01 remains unsolved\M.
+
+
 \section{Discussion}
 \textbf{What the Bible demo tests.} It makes the vocabulary gap concrete and shows that ``which method'' is really ``which query type''. It does \emph{not} test generalisation: 60 queries, one translation, one passage size.
 \textbf{Quantisation is not where retrieval breaks.} At 4 bits the loss is within noise and the misses are the same misses; the larger decisions are lexical vs dense and whether to add structure. \textbf{Budgets bind late.} Below $\sim$100k passages a 1\,GiB cap is decided by the encoder, not the index; the index format starts to matter at millions of vectors, and then the gap between arithmetic size and serving peak decides whether it fits.
@@ -112,7 +146,7 @@ Table~\ref{tab:scale}. The 10M\,$\times$\,768 TurboQuant 4-bit index is 3.88\,GB
 The Bible queries, gold labels and Prolog KB were written by one author, and the KB parser was debugged while looking at relational test queries (one fix: allowing a title before a name, ``King David''). Relational results are therefore optimistic; a blind query set and automatic fact extraction are planned (Codex tasks T3, T4). One encoder, one machine, one repetition of the matrix; FiQA's index was built on 1 CPU while other runs used the other CPU. $n{=}20$ per Bible type gives wide CIs. Peak memory includes reclaimable cache. The scaling run uses Gaussian vectors and says nothing about recall.
 
 \section{Conclusion}
-Within 1--4\,GiB, BM25 is the cheapest strong baseline, dense retrieval is what you pay for when users paraphrase, 4-bit vectors are nearly free in quality, and a small symbolic layer helps exactly the questions the other two miss --- under the caveat that our rules were hand-written. At 10M vectors the arithmetic size of an index is not its serving peak. And the passage this started with is still not found.
+Within 1--4\,GiB, BM25 is the cheapest strong baseline, dense retrieval is what you pay for when users paraphrase, 4-bit vectors are nearly free in quality, and a small symbolic layer helps exactly the questions the other two miss --- under the caveat that our rules were hand-written. At 10M vectors the arithmetic size of an index is not its serving peak. Going past the paper's 8$\times$ is possible: an int8 encoder, product quantisation with SSD rescoring and one Rust process keep the best Bible quality inside 64\,MiB, and streaming keeps a 10M-vector index under 128\,MiB. And the passage this started with is still not found.
 
 \appendix
 \section{Reproduction}

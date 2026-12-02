@@ -19,13 +19,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from ctrlf.methods import METHODS, SYMBOLIC  # noqa: E402
+from ctrlf.lowmem import LOWMEM_METHODS, LOWMEM_SYMBOLIC  # noqa: E402
+METHODS.update(LOWMEM_METHODS); SYMBOLIC = SYMBOLIC | LOWMEM_SYMBOLIC
 
 CG = Path("/sys/fs/cgroup/memory/ctrlf")
-TIMEOUT_S = 3600
+TIMEOUT_S = int(os.environ.get("CTRLF_TIMEOUT", 3600))
 
 
 def cg_write(p: Path, v):
     p.write_text(str(v))
+
+
+def command(ds, method, out, reps):
+    """Python methods run via ctrlf.serve; 'rust:<spec>' methods run the hybrid Rust binary."""
+    if not method.startswith("rust:"):
+        return [sys.executable, "-m", "ctrlf.serve", ds, method, str(out), str(reps)]
+    from ctrlf.data import load
+    qf = Path(f"/tmp/queries_{ds}.jsonl")
+    if ds.startswith("syn"):          # synthetic cost-only indexes reuse SciFact's real queries
+        qf = Path("/tmp/queries_scifact.jsonl")
+    elif not qf.exists():
+        D = load(ds)
+        qf.write_text("".join(json.dumps({"qid": q, "text": t}) + "\n" for q, t in D.queries.items()))
+    import onnxruntime
+    lib = next((Path(onnxruntime.__file__).parent / "capi").glob("libonnxruntime.so.*"))
+    idx = ROOT / "indexes" / ("bible" if ds.startswith("bible") else ds)
+    return [str(ROOT / "rust-serve" / "target" / "release" / "ctrlf-serve"), str(idx), str(qf), method[5:], str(out), str(reps),
+            str(lib), str(ROOT / "models"), str(ROOT / "ctrlf")]
 
 
 def run_one(ds, method, gib, reps):
@@ -53,7 +73,7 @@ def run_one(ds, method, gib, reps):
 
     t = time.perf_counter()
     try:
-        p = subprocess.run([sys.executable, "-m", "ctrlf.serve", ds, method, str(out), str(reps)],
+        p = subprocess.run(command(ds, method, out, reps),
                            cwd=ROOT, preexec_fn=enter, capture_output=True, text=True, timeout=TIMEOUT_S)
         rc, err = p.returncode, p.stderr[-2000:]
         status = "ok" if rc == 0 else ("oom" if rc in (-9, 137) else "error")
@@ -104,7 +124,9 @@ if __name__ == "__main__":
     env_record()
     for ds in dss:
         for m in meths:
-            if m in SYMBOLIC and not ds.startswith("bible"):
+            if ds.startswith("syn") and not m.startswith("rust:"):
+                continue
+            if (m in SYMBOLIC or "rules" in m) and not ds.startswith("bible"):
                 continue
             if m == "bm25-oracle-hint" and ds != "bible-pilot":
                 continue

@@ -13,7 +13,26 @@ A **research project** with a [paper](paper/paper.pdf), code and every raw resul
 
 👉 **New here? Read [the 4-minute version for everyone](blog/for-everyone.md).** Engineer? [The technical write-up](blog/for-engineers.md).
 
-## Headline results (all measured, single machine, see paper for CIs)
+## Day 2: going past the paper — the whole pipeline in 64 MiB
+
+The paper cut memory by 8×. On day 2 I compressed **the AI model too**, used **product quantization** (my "batch numbers into one code" idea), and rewrote serving in **one Rust binary** (+ Prolog for rules).
+
+| | smallest memory cap that works | Bible hit@10 |
+|---|---|---|
+| Day 1: PyTorch + float32 vectors | 600 MiB (killed at 256) | 0.65 |
+| Day 1 best: BM25 + rules + 4-bit | 1 GiB tested | 0.77 |
+| **Day 2: Rust + int8 model + PQ16 + SSD rescoring + rules** | **64 MiB** (killed at 48) | **0.77** |
+| Day 2: + SPLADE-expanded word index | 64 MiB | 0.78 |
+| Day 2: Rust BM25 only | **9 MiB** | 0.63 |
+
+- Re-measured from a bash-only cgroup runner so shared libraries are charged too (`scripts/cg_run.sh`, `results/strict/`). Same caps, same scores.
+- FiQA: Rust PQ48 + rescoring = 0.435 recall@10 in 64 MiB (the int8 model's ceiling; float32 PyTorch = 0.441).
+- 10M synthetic vectors: codes **streamed from SSD** run under 128 MiB (8 B → 57 ms, 16 B → 93 ms per query); held in RAM they're killed.
+- JPEG ideas: zipping PQ codes is useless (already 97–99.8% of max entropy); a JPEG-style **bit-allocation table** beats PQ by up to 19% on FiQA at equal bytes.
+
+Full write-up: [blog part 3](blog/03-from-600mb-to-64mb.md) · paper section 5.
+
+## Day 1 headline results (all measured, single machine, see paper for CIs)
 
 **Could it go further than ÷8? Yes.** 1-bit codes (÷32) plus full-precision re-checking of the top 200–1000 hits from SSD match float32 within 0.003 recall@10 on SciFact, NFCorpus and FiQA, and tie it on the Bible. At 10M vectors, 2-bit fits a 4 GiB cap where the paper's 4-bit does not, and 1-bit streams under 1 GiB.
 

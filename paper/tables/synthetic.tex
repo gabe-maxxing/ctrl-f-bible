@@ -1,0 +1,16 @@
+\begin{tabular}{llrrr}
+\toprule
+N & Method & 600 MiB & 256 MiB & 128 MiB \\
+\midrule
+10M & \texttt{pq16} & 65 ms & 64 ms & \textbf{OOM} \\
+10M & \texttt{pq48} & 194 ms & \textbf{OOM} & \textbf{OOM} \\
+10M & \texttt{pq8} & 47 ms & 42 ms & \textbf{OOM} \\
+10M & \texttt{spq16} & 82 ms & 81 ms & 93 ms \\
+10M & \texttt{spq48} & 236 ms & 295 ms & 291 ms \\
+10M & \texttt{spq8} & 55 ms & 51 ms & 57 ms \\
+3M & \texttt{c8x48x200} & 91 ms & 39 ms & 65 ms \\
+3M & \texttt{pq16{+}r200} & 92 ms & 32 ms & 33 ms \\
+3M & \texttt{pq8} & 15 ms & 16 ms & 21 ms \\
+3M & \texttt{spq16{+}r200} & 36 ms & 36 ms & 39 ms \\
+\bottomrule
+\end{tabular}

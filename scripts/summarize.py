@@ -31,12 +31,39 @@ INDEX_FILES = {
 DENSE_PARTS = {"f32", "tv4", "tv3", "tv2", "bin1"}
 
 
-def costs(method, bs):
+def lowmem_parts(method):
+    """Index files read by the low-memory (Python lowmem / Rust) methods."""
+    m = method.replace("rust:", "")
+    parts = []
+    if "bm25" in m:
+        parts.append("fts5")
+    if "rules" in m:
+        parts.append("kb")
+    import re
+    for tok in re.split(r"[+-]", m):
+        if re.fullmatch(r"o?pq\d+|pca\d+b1", tok):
+            parts.append("lm:" + tok)
+        if tok == "f32" and not m.startswith("static"):
+            parts.append("f32")
+    if m.startswith("static32") or "static32" in m:
+        parts.append("lm:s32_" + ("pq16" if "pq16" in m else "f32"))
+    if "static8" in m:
+        parts.append("lm:s8_" + ("pq16" if "pq16" in m else "f32"))
+    if "rescore" in m or re.search(r"\+r\d+", m):
+        parts.append("f32" if "static" not in m else "lm:" + ("s32" if "32" in m else "s8") + "_f32")
+    return parts
+
+
+def costs(method, bs, lm=None):
     ssd = build = 0.0
-    parts = INDEX_FILES[method]
+    parts = INDEX_FILES.get(method) or lowmem_parts(method)
     for p in parts:
         if p == "kb":
             ssd += bs.get("kb_bytes", 0)
+            continue
+        if p.startswith("lm:"):
+            st = (lm or {}).get(p[3:], {})
+            ssd += st.get("ssd_bytes", 0); build += st.get("build_s", 0)
             continue
         ssd += bs[p]["ssd_bytes"]
         build += bs[p]["build_s"]
@@ -71,14 +98,18 @@ def main():
     rows = []
     perq_all = collections.defaultdict(dict)        # (ds, budget) -> method -> {qid: score}
     for (ds, method, gib), r in sorted(latest.items()):
+        if ds.startswith("syn"):
+            continue                     # synthetic scaling runs are summarised separately (cost only)
         if ds not in datasets:
             datasets[ds] = load(ds)
         D = datasets[ds]
         bs = json.load(open(ROOT / "indexes" / ("bible" if ds.startswith("bible") else ds) / "build_stats.json"))
-        ssd, build = costs(method, bs)
+        lmp = ROOT / "indexes" / ("bible" if ds.startswith("bible") else ds) / "lowmem" / "build_stats.json"
+        ssd, build = costs(method, bs, json.load(open(lmp)) if lmp.exists() else None)
         row = {"dataset": ds, "method": method, "budget_gib": gib, "status": r["status"],
                "peak_cgroup_mib": r["peak_cgroup_bytes"] / 2**20, "peak_cgroup_gb": r["peak_cgroup_bytes"] / 1e9,
                "ssd_mib": ssd / 2**20, "build_s": build, "load_s": r.get("load_s"),
+               "rss_mib": (r.get("ru_maxrss_bytes", 0) + r.get("ru_maxrss_children_bytes", 0)) / 2**20 if r.get("ru_maxrss_bytes") else None,
                "n_queries": len(D.queries), "n_qrels": sum(len(v) for v in D.qrels.values())}
         if r["status"] == "ok":
             per = {json.loads(l)["qid"]: json.loads(l) for l in open(ROOT / "results" / "runs" / ds / f"{method}@{gib}GiB.jsonl")}

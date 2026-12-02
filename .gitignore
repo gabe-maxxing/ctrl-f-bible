@@ -7,3 +7,5 @@ scaling/
 paper/*.aux
 paper/*.log
 paper/*.out
+models/
+rust-serve/target/

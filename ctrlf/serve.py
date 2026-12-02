@@ -18,6 +18,8 @@ for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "RAYON_N
 from .build import ROOT  # noqa: E402
 from .data import load  # noqa: E402
 from .methods import METHODS, BM25Oracle  # noqa: E402
+from .lowmem import LOWMEM_METHODS  # noqa: E402
+METHODS.update(LOWMEM_METHODS)
 
 WARMUP = 10
 

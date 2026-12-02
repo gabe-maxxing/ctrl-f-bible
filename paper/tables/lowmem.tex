@@ -1,0 +1,20 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{bible} & \multicolumn{2}{c}{scifact} & \multicolumn{2}{c}{nfcorpus} & \multicolumn{2}{c}{fiqa} \\
+Configuration & qual. & cap & qual. & cap & qual. & cap & qual. & cap \\
+\midrule
+PyTorch MiniLM, float32 in RAM (yesterday) & 0.650 & 600 & 0.790 & 600 & 0.159 & 600 & 0.441 & 600 \\
+BM25 + rules + 4-bit (yesterday's best, Bible) & 0.767 & 1024 & -- & -- & -- & -- & -- & -- \\
+BM25 + float32 dense (yesterday) & 0.717 & 1024 & 0.855 & 1024 & 0.172 & 1024 & 0.439 & 1024 \\
+int8 ONNX encoder, float32 index (Python) & 0.650 & 128 & 0.790 & 128 & 0.158 & 128 & 0.435 & 256 \\
+Rust BM25 only & 0.633 & 48 & 0.821 & 48 & 0.152 & 48 & 0.311 & 48 \\
+Rust, PQ 48 B & 0.650 & 64 & 0.766 & 64 & 0.143 & 64 & 0.394 & 64 \\
+Rust, PQ 16 B + rescore 200 & 0.650 & 64 & 0.785 & 64 & 0.154 & 64 & 0.411 & 64 \\
+Rust, PQ 48 B + rescore 200 & -- & -- & 0.790 & 64 & 0.158 & 64 & 0.435 & 64 \\
+Rust cascade 8 B$\to$48 B$\to$f32 & -- & -- & 0.780 & 64 & 0.155 & 64 & 0.420 & 64 \\
+Rust BM25 + PQ16 + rescore & 0.733 & 64 & 0.849 & 64 & 0.166 & 64 & 0.419 & 64 \\
+Rust BM25 + Prolog + PQ16 + rescore & 0.767 & 64 & -- & -- & -- & -- & -- & -- \\
+Rust BM25 on SPLADE-expanded docs & 0.617 & 48 & -- & -- & -- & -- & -- & -- \\
+Rust SPLADE-BM25 + PQ16 + rescore & 0.783 & 64 & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}

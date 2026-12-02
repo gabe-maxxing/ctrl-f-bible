@@ -1,0 +1,134 @@
+[
+ {
+  "dataset": "bible",
+  "code": "pq8",
+  "n": 6704,
+  "raw_bytes": 53632,
+  "order0_entropy_bytes": 52236.38966837807,
+  "zstd_rowmajor": 38770,
+  "zstd_planar": 42384,
+  "zstd_sorted_planar": 38740,
+  "perm_bytes": 10894.0
+ },
+ {
+  "dataset": "bible",
+  "code": "pq16",
+  "n": 6704,
+  "raw_bytes": 107264,
+  "order0_entropy_bytes": 105468.57441791988,
+  "zstd_rowmajor": 87423,
+  "zstd_planar": 98132,
+  "zstd_sorted_planar": 97202,
+  "perm_bytes": 10894.0
+ },
+ {
+  "dataset": "bible",
+  "code": "pq48",
+  "n": 6704,
+  "raw_bytes": 321792,
+  "order0_entropy_bytes": 318520.5106228431,
+  "zstd_rowmajor": 305752,
+  "zstd_planar": 320095,
+  "zstd_sorted_planar": 315438,
+  "perm_bytes": 10894.0
+ },
+ {
+  "dataset": "scifact",
+  "code": "pq8",
+  "n": 5183,
+  "raw_bytes": 41464,
+  "order0_entropy_bytes": 40482.823966534765,
+  "zstd_rowmajor": 35346,
+  "zstd_planar": 40346,
+  "zstd_sorted_planar": 31937,
+  "perm_bytes": 8422.375
+ },
+ {
+  "dataset": "scifact",
+  "code": "pq16",
+  "n": 5183,
+  "raw_bytes": 82928,
+  "order0_entropy_bytes": 81484.7351692828,
+  "zstd_rowmajor": 76317,
+  "zstd_planar": 82940,
+  "zstd_sorted_planar": 75971,
+  "perm_bytes": 8422.375
+ },
+ {
+  "dataset": "scifact",
+  "code": "pq48",
+  "n": 5183,
+  "raw_bytes": 248784,
+  "order0_entropy_bytes": 245885.16779018892,
+  "zstd_rowmajor": 239240,
+  "zstd_planar": 248799,
+  "zstd_sorted_planar": 244023,
+  "perm_bytes": 8422.375
+ },
+ {
+  "dataset": "nfcorpus",
+  "code": "pq8",
+  "n": 3633,
+  "raw_bytes": 29064,
+  "order0_entropy_bytes": 28241.636584204505,
+  "zstd_rowmajor": 21286,
+  "zstd_planar": 25269,
+  "zstd_sorted_planar": 20547,
+  "perm_bytes": 5449.5
+ },
+ {
+  "dataset": "nfcorpus",
+  "code": "pq16",
+  "n": 3633,
+  "raw_bytes": 58128,
+  "order0_entropy_bytes": 56736.996709007966,
+  "zstd_rowmajor": 48405,
+  "zstd_planar": 55205,
+  "zstd_sorted_planar": 51267,
+  "perm_bytes": 5449.5
+ },
+ {
+  "dataset": "nfcorpus",
+  "code": "pq48",
+  "n": 3633,
+  "raw_bytes": 174384,
+  "order0_entropy_bytes": 171742.16798765105,
+  "zstd_rowmajor": 161899,
+  "zstd_planar": 174399,
+  "zstd_sorted_planar": 171236,
+  "perm_bytes": 5449.5
+ },
+ {
+  "dataset": "fiqa",
+  "code": "pq8",
+  "n": 57638,
+  "raw_bytes": 461104,
+  "order0_entropy_bytes": 458859.2053342886,
+  "zstd_rowmajor": 404243,
+  "zstd_planar": 461125,
+  "zstd_sorted_planar": 311263,
+  "perm_bytes": 115276.0
+ },
+ {
+  "dataset": "fiqa",
+  "code": "pq16",
+  "n": 57638,
+  "raw_bytes": 922208,
+  "order0_entropy_bytes": 919934.2980956417,
+  "zstd_rowmajor": 891173,
+  "zstd_planar": 922241,
+  "zstd_sorted_planar": 810845,
+  "perm_bytes": 115276.0
+ },
+ {
+  "dataset": "fiqa",
+  "code": "pq48",
+  "n": 57638,
+  "raw_bytes": 2766624,
+  "order0_entropy_bytes": 2758708.6265314547,
+  "zstd_rowmajor": 2758373,
+  "zstd_planar": 2766699,
+  "zstd_sorted_planar": 2680339,
+  "perm_bytes": 115276.0
+ }
+]
