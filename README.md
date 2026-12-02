@@ -7,13 +7,16 @@
 A **research project** with a [paper](paper/paper.pdf), code and every raw result.
 
 1. **The problem.** Ctrl-F finds words, not meaning. Search "injured stranger" and you miss the Good Samaritan, because the Bible says "wounded… half dead". AI search fixes that, but it needs a lot of memory.
-2. **The claim I tested.** The [TurboQuant paper](https://arxiv.org/abs/2504.19874) and the [turbovec](https://github.com/RyanCodrai/turbovec) library compress AI vectors to 4 bits. Ten million passages go from ~31 GB to ~4 GB *on paper*. Does that really fit in a 4 GB machine, and what do you lose?
-3. **My own ideas.** Keep a word index on SSD instead of RAM. Shrink vectors to 4, 2, even 1 bit. Add a tiny Prolog "logic brain" that knows Gideon is also called Jerubbaal. Mix everything. Hand-tune the hot loop in Rust.
+2. **The paper cut memory by 8×.** [TurboQuant](https://arxiv.org/abs/2504.19874) (via the [turbovec](https://github.com/RyanCodrai/turbovec) library) compresses AI vectors to 4 bits: ten million passages go from ~31 GB to ~4 GB. **I wanted to see if it could go further.**
+3. **My ideas to go further.** Shrink to 2 bits (÷16) and 1 bit (÷32), then win the quality back by re-checking only the top hits with full precision read from SSD. Keep a word index on SSD instead of RAM. Add a tiny Prolog "logic brain" that knows Gideon is also called Jerubbaal. Mix everything. Hand-tune the hot loop in Rust.
 4. **The rules.** Everything runs inside a **hard memory cap** (4 GiB and 1 GiB). The Linux kernel kills anything that goes over, and I count that as a result.
 
 👉 **New here? Read [the 4-minute version for everyone](blog/for-everyone.md).** Engineer? [The technical write-up](blog/for-engineers.md).
 
 ## Headline results (all measured, single machine, see paper for CIs)
+
+**Could it go further than ÷8? Yes.** 1-bit codes (÷32) plus full-precision re-checking of the top 200–1000 hits from SSD match float32 within 0.003 recall@10 on SciFact, NFCorpus and FiQA, and tie it on the Bible. At 10M vectors, 2-bit fits a 4 GiB cap where the paper's 4-bit does not, and 1-bit streams under 1 GiB.
+
 
 | | |
 |---|---|
