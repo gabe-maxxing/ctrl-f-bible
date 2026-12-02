@@ -49,4 +49,4 @@ See [`docs/PROTOCOL.md`](docs/PROTOCOL.md). Needs root for cgroup v1 + `drop_cac
 ## Limitations
 One encoder, one 2-vCPU VM, one repetition, 60 author-written Bible queries (n=20 per type), hand-written KB, synthetic vectors in the scaling run. All listed in the paper. Next steps in [`docs/CODEX_TASKS.md`](docs/CODEX_TASKS.md).
 
-Built by [Gabriel Van Langenhove](https://corvus.gent) · Corvus · with Claude
+Built by [Gabriel Van Langenhove](https://corvus.gent) · Corvus · agent commits by [@gabe-claude-maxxing](https://github.com/gabe-claude-maxxing)
