@@ -1,10 +1,17 @@
 # I tried to Ctrl-F the Bible without holding the index in RAM
 
-> Ctrl-F finds the words you type. Type "injured stranger" and you miss the man who was "wounded… leaving him half dead".
+![What this project is, in one slide](docs/img/hero.png)
 
-This repo measures what retrieval methods **lose** and what they **cost** when the whole pipeline must fit in a hard memory cap: **4 GiB and 1 GiB, kernel-enforced with cgroups, page cache included, OOM kills recorded as results.**
+## What is this?
 
-📄 **[Paper (PDF)](paper/paper.pdf)** · 🧑‍💻 **[For engineers](blog/for-engineers.md)** · 🙋 **[For everyone](blog/for-everyone.md)** · ✍️ [Story](blog/01-ctrl-f-the-bible.md) · [The 4 GB that didn't fit](blog/02-the-4gb-that-didnt-fit.md) · 📊 **[All results](results/summary.md)**
+A **research project** with a [paper](paper/paper.pdf), code and every raw result.
+
+1. **The problem.** Ctrl-F finds words, not meaning. Search "injured stranger" and you miss the Good Samaritan, because the Bible says "wounded… half dead". AI search fixes that, but it needs a lot of memory.
+2. **The claim I tested.** The [TurboQuant paper](https://arxiv.org/abs/2504.19874) and the [turbovec](https://github.com/RyanCodrai/turbovec) library compress AI vectors to 4 bits. Ten million passages go from ~31 GB to ~4 GB *on paper*. Does that really fit in a 4 GB machine, and what do you lose?
+3. **My own ideas.** Keep a word index on SSD instead of RAM. Shrink vectors to 4, 2, even 1 bit. Add a tiny Prolog "logic brain" that knows Gideon is also called Jerubbaal. Mix everything. Hand-tune the hot loop in Rust.
+4. **The rules.** Everything runs inside a **hard memory cap** (4 GiB and 1 GiB). The Linux kernel kills anything that goes over, and I count that as a result.
+
+👉 **New here? Read [the 4-minute version for everyone](blog/for-everyone.md).** Engineer? [The technical write-up](blog/for-engineers.md).
 
 ## Headline results (all measured, single machine, see paper for CIs)
 
