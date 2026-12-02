@@ -1,0 +1,38 @@
+{
+  "dataset": "fiqa",
+  "n_docs": 57638,
+  "n_queries": 648,
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "threads_build": 1,
+  "fts5": {
+    "build_s": 2.0859195800000023,
+    "ssd_bytes": 79077376
+  },
+  "encode": {
+    "build_s": 2314.701017487,
+    "dim": 384
+  },
+  "f32": {
+    "build_s": 0.0,
+    "ssd_bytes": 88532096
+  },
+  "tv2": {
+    "build_s": 0.22548158600011448,
+    "ssd_bytes": 5997892
+  },
+  "tv3": {
+    "build_s": 0.22296096999980364,
+    "ssd_bytes": 11733156
+  },
+  "tv4": {
+    "build_s": 0.2652419819996794,
+    "ssd_bytes": 11733220
+  },
+  "bin1": {
+    "build_s": 0.012927564000165148,
+    "ssd_bytes": 2766752
+  },
+  "peak_rss_build_bytes": 1318989824,
+  "kb_bytes": 0,
+  "note": "built pinned to 1 CPU (taskset) while other runs used CPU 0"
+}

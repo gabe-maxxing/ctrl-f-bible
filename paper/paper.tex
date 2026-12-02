@@ -1,0 +1,145 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{booktabs,graphicx,hyperref,amsmath,microtype,xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\newcommand{\M}{\textsuperscript{[M]}}
+\title{\textbf{I Tried to Ctrl-F the Bible Without Holding the Index in RAM}\\[2pt]
+\large What lexical, low-bit vector and symbolic--neural retrievers lose inside a hard memory cap}
+\author{Gabriel Van Langenhove\\Corvus, Ghent \quad \texttt{gabriel@corvus.gent}\\[2pt]
+\small Code, raw per-query outputs and logs: \url{https://github.com/gabe-maxxing/ctrl-f-bible}}
+\date{December 2026 \quad--\quad v0.1 (single machine, single encoder)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ctrl-F finds the words you type; it misses the man who was ``wounded\ldots{} half dead'' when you search for an ``injured stranger''. Embeddings bridge that gap but want memory. We measure what three families of retrievers lose and what they cost when the \emph{whole} serving pipeline --- query encoder, rule engine, SQLite, and page cache faulted in from SSD --- is charged to one cgroup capped at 4\,GiB or 1\,GiB. On a KJV Bible set split into literal, paraphrased and relational questions (20 each) and on three BEIR sets, we find: (i) BM25 wins literal questions (hit@10 1.00 vs 0.75 for float32 dense) and loses paraphrases (0.25 vs 0.65); (ii) 4-bit TurboQuant vectors lose almost exactly the same queries as float32 (Jaccard of miss sets 0.90--0.98), while BM25 and dense miss largely \emph{different} queries (0.37--0.61); (iii) a SWI-Prolog alias/kinship layer fused with BM25 and 4-bit vectors gives the best Bible score, 0.77 vs 0.63 for BM25 (paired $\Delta$ +0.13, 95\% CI [+0.03, +0.25]), though its knowledge base was written by the same author as the queries; (iv) at corpus sizes up to 57k passages the 384-d encoder, not the index, sets the memory floor ($\approx$600\,MiB vs $\approx$60\,MiB for lexical); (v) at 10M\,$\times$\,768 a 4-bit TurboQuant index (3.88\,GB on disk) is OOM-killed under a 4\,GiB cap, 2-bit fits, and 1-bit codes stream from SSD under 1\,GiB. The motivating query --- ``someone helps an injured stranger lying by the road'' --- is missed by every method we tested.
+\end{abstract}
+
+\section{Introduction}
+Ctrl-F matches characters. If the text says ``wounded him\ldots{} leaving him half dead'' and you type ``injured stranger'', you get nothing. A lexical ranker such as BM25 forgives word order but not vocabulary. An embedding model encodes question and passage into vectors and retrieves by proximity, which can bridge vocabulary; retrieval-augmented generation (RAG) then hands the retrieved passage to a language model.
+
+The cost is memory. Ten million 768-dimensional float32 vectors occupy $10^7 \cdot 768 \cdot 4$\,B $=$ 30.72\,GB; at 4 bits per coordinate the raw codes are 3.84\,GB. That 8$\times$ is arithmetic. The interesting questions are empirical: \emph{which} passages do you lose when you round that hard, does a radically different index lose the same ones, and what does it cost to get them back?
+
+\paragraph{Research question.} Which quality, latency and index cost do lossy vector retrieval, SSD-backed lexical search and symbolic--neural hybrids reach within 4\,GiB and 1\,GiB peak memory, and how does the trade-off shift between literal, paraphrased and relational questions? We report every point and the Pareto front; we do not expect a universal winner.
+
+\paragraph{Contributions.}
+(1) A budget-enforced harness that charges the full serving pipeline, including page cache, to a memory cgroup and records OOM as an outcome.
+(2) A 60-query Bible set split by query type with audited gold verses, next to SciFact, NFCorpus and FiQA.
+(3) A failure-overlap analysis showing that quantisation and lexical/dense choice fail in qualitatively different ways.
+(4) A cost-only scaling run to 10M\,$\times$\,768, including a portable vs POPCNT vs hand-written AVX-512 Hamming kernel.
+Superscript \M{} marks numbers measured in this repository; anything else is labelled as arithmetic, pilot or hypothesis.
+
+\section{Related work}
+\textbf{Low-bit vectors.} TurboQuant~\cite{turboquant} randomly rotates vectors and applies per-coordinate optimal scalar quantisers; we use the open-source \texttt{turbovec} implementation (v1.1.2, 2/3/4-bit) with its TQ+ calibration. Binary Passage Retriever~\cite{bpr} learns hash codes for a binary candidate stage followed by reranking; our 1-bit baseline is post-hoc sign hashing, not a learned hash, so it is a lower bound on what binary codes can do.
+\textbf{SSD-backed search.} DiskANN~\cite{diskann} keeps a graph index on SSD and a compressed copy in RAM; ColBERT-serve~\cite{colbertserve} memory-maps a late-interaction index and evaluates serving under memory budgets. We do not include a graph index (Codex task T6).
+\textbf{Logic over structured knowledge.} ClioPatria~\cite{cliopatria} builds retrieval over RDF in SWI-Prolog; we use the same runtime for a much smaller alias and kinship layer.
+\textbf{Benchmarks.} BEIR~\cite{beir} supplies datasets and BM25 baselines and reports index sizes; Santhanam et al.~\cite{santhanam} argue for reporting latency, index size and hardware next to accuracy.
+\textbf{What is new here} is narrower: an \emph{enforced} cap that charges page cache and the query encoder, a per-query-type split that includes a symbolic retriever, and the miss-set overlap between methods. We searched for prior comparisons under fixed cgroup-style budgets and did not find this combination; we do not claim more.
+
+\section{Setup}
+\subsection{Data}
+\textbf{Bible.} KJV text (public domain) split into fixed 5-verse windows per chapter: 6,704 passages. 60 author-written queries: 20 \emph{literal} (KJV wording), 20 \emph{paraphrase} (modern wording; mean content-word overlap with gold verses 0.20), 20 \emph{relational} (a person is named through an alias or relation, e.g.\ ``the mother of Samuel'' for Hannah, ``Jerubbaal'' for Gideon). Two relational queries require two evidence passages in the top-10. Every gold reference was printed and audited against the KJV text (\texttt{scripts/check\_bible\_queries.py}). Metric: hit@10 (+MRR).
+\textbf{BEIR.} SciFact (5,183 docs / 300 test queries), NFCorpus (3,633 / 323, graded), FiQA-2018 (57,638 / 648); public qrels; recall@10 (+nDCG@10).
+
+\subsection{Methods}
+\emph{Exact}: SQLite \texttt{LIKE '\%q\%'} (Ctrl-F). \emph{BM25}: SQLite FTS5 with Porter stemming, stop-words removed, OR query. \emph{BM25+auto-hint}: the 5 highest tf$\cdot$idf new terms from the top-3 dense passages are appended to the BM25 query --- no labels are used. \emph{Dense}: \texttt{all-MiniLM-L6-v2} (384-d) brute force in RAM or memory-mapped. \emph{tv2/3/4}: TurboQuant codes. \emph{bin1}: packed sign bits, Hamming distance. \emph{+rescoreD}: a low-bit shortlist of depth $D$ rescored with float32 rows read from SSD. \emph{Hybrid}: BM25 and dense fused by reciprocal rank fusion ($k{=}60$, depth 100). \emph{Rules}: a SWI-Prolog process parses the query tokens, resolves aliases and relations (parent, sibling, spouse, cousin, great-grandparent, successor, role) against a 108-entity knowledge base and returns surface names; passages containing a name are ranked by BM25. \emph{BM25+rules} expands the BM25 query with those names; \emph{BM25+rules+dense/tv4} fuses that with float32 or 4-bit vectors.
+
+\subsection{Accounting}
+Each serving run is a fresh process in a cgroup-v1 memory cgroup with \texttt{limit\_in\_bytes} $=$ cap (1\,GiB $=$ 1.07\,GB; 4\,GiB $=$ 4.29\,GB), swap disabled, page cache dropped beforehand. Peak memory is \texttt{memory.max\_usage\_in\_bytes}, which counts the Python interpreter, the encoder, SWI-Prolog and page cache. Note that page cache is reclaimable: a peak equal to the cap means the cgroup was full and reclaiming, not necessarily that it was about to fail; OOM kills are recorded separately. Latency is single-threaded, one query at a time, after 10 warm-up queries, p95 over passes 2--3 of 3, and includes query encoding, rules and rescoring. Build time and SSD bytes are measured separately; encoding time is charged to every method that uses vectors. Parameters were fixed before the first full run (\texttt{docs/PROTOCOL.md}); nothing was tuned on test queries. We report bootstrap 95\% CIs (2,000 resamples) and paired bootstrap CIs for differences against BM25.
+
+\textbf{Hardware.} One cloud VM: 2 vCPU Intel Xeon @ 2.30\,GHz (AVX-512, VPOPCNTDQ), 7.8\,GB RAM, Linux, Python 3.13, SQLite 3.53, SWI-Prolog 9.0.4, PyTorch (CPU), sentence-transformers, turbovec 1.1.2. Exact versions are in \texttt{results/environment.json}.
+
+\section{Results}
+\subsection{The pilot does not replicate}
+The original pilot reported that BM25 with the hand-given hint ``Samaritan'' surfaces Luke~10. In our re-creation (the original four paraphrases were not available), BM25 with that oracle hint does not place Luke 10:30--35 in the top-10\M; Luke 17's Samaritan leper ranks first. Float32 and 4-bit dense retrieval place it at rank 6 for the short query ``someone helps an injured stranger''\M. Lesson: a single hint word is a weaker oracle than it looks.
+
+\subsection{Bible: who wins depends on how you ask}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/bible_by_type.png}
+\caption{Bible hit@10 by query type at 4\,GiB\M. $n{=}20$ per bar; CIs in Table~\ref{tab:bible}.}\label{fig:type}
+\end{figure}
+\begin{table*}[t]\centering\small
+\input{tables/bible.tex}
+\caption{Bible, 4\,GiB cap\M. Peak = cgroup peak including page cache. Quality was identical at 1\,GiB for every method.}\label{tab:bible}
+\end{table*}
+Table~\ref{tab:bible} and Fig.~\ref{fig:type}. BM25 is perfect on literal questions and collapses on paraphrases (0.25)\M; float32 dense drops to 0.75 on literal but reaches 0.65 on paraphrases\M. Exact substring search scores only 0.50 even on literal questions\M: ``the Lord is my shepherd I shall not want'' does not match ``The LORD is my shepherd; I shall not want'' because of a semicolon. Rules alone answer nothing that is not relational and 0.85 of relational queries\M. Combining BM25, rules and 4-bit vectors gives 0.77 overall (95\% CI [0.65, 0.87]), +0.13 over BM25 with a paired CI of [+0.03, +0.25]\M. Overall differences among the dense variants (float32, 4-, 3-, 2-bit, rescoring) are within their confidence intervals; 1-bit without rescoring is significantly worse than BM25 ($-0.17$, CI [$-0.30$, $-0.03$])\M.
+
+\textbf{The automatic hint} (dense pseudo-relevance feedback into BM25) raises paraphrase hit@10 from 0.25 to 0.40 but costs the encoder's memory and the highest p95 on the Bible (26.7\,ms)\M; on FiQA it beats BM25 by +0.038 recall@10 (CI [+0.012, +0.064])\M\ yet stays far below plain dense retrieval.
+
+\subsection{BEIR}
+\begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tables/beir.tex}}
+\caption{BEIR recall@10 and peak MiB, 4\,GiB cap\M.}\label{tab:beir}
+\end{table}
+Table~\ref{tab:beir}. Our float32 SciFact nDCG@10 is 0.648 and BM25 is 0.685\M, consistent with published values for this encoder and for BM25, which we take as a sanity check of the harness. BM25 beats dense on SciFact; dense beats BM25 by +0.13 recall@10 on FiQA (CI [+0.10, +0.16])\M. 4-bit and 2-bit TurboQuant lose at most 0.007 recall@10 against float32 on any BEIR set and, on FiQA, 4-bit is nominally \emph{above} float32 (0.447 vs 0.441; within CI)\M. 1-bit codes lose 0.02--0.07 and recover to within 0.003 of float32 with a 200--1000 shortlist rescored from SSD\M. A BM25+dense hybrid is the best SciFact and NFCorpus method; on FiQA it does not beat dense alone\M.
+
+\subsection{Do methods lose the same queries?}
+\begin{table}[t]\centering\small
+\resizebox{\columnwidth}{!}{\input{tables/overlap.tex}}
+\caption{Jaccard similarity of the sets of queries each method misses (score 0), 4\,GiB\M.}\label{tab:overlap}
+\end{table}
+This is the question the project started from. Table~\ref{tab:overlap}: rounding float32 to 4 bits changes the miss set very little (Jaccard 0.90--0.98), 2 bits slightly more (0.79--0.94), 1 bit clearly more (0.56--0.77)\M. Switching from dense to BM25 changes it far more (0.37--0.61)\M. On the Bible, 12 queries are missed by both BM25 and float32\M; adding rules recovers 2 of them (R01, R18)\M. The best hybrid still misses 14 of 60\M, including the opening query P01 (``someone helps an injured stranger lying by the road''), which \emph{no} method retrieves in the top-10\M.
+
+\subsection{Memory: the encoder sets the floor}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/memory_breakdown.png}
+\caption{Peak cgroup memory at 4\,GiB\M.}\label{fig:mem}
+\end{figure}
+At these corpus sizes no method came close to OOM at 1\,GiB, and quality was identical at both caps\M. Any method that loads the 384-d MiniLM encoder peaks at $\approx$590--625\,MiB on the Bible, SciFact and NFCorpus, while BM25 and rules peak at 48--65\,MiB\M\ (Fig.~\ref{fig:mem}). The vector index itself is 0.2--10\,MiB there. On FiQA float32 in RAM peaks at 957\,MiB --- 93\% of a 1\,GiB cap --- versus 812\,MiB for 4-bit and 151\,MiB for BM25\M. On the Pareto front of quality vs peak memory, BM25 (and BM25+rules on the Bible) owns the low-memory end on every dataset\M.
+
+\subsection{Scaling to 10M vectors (cost only)}
+\begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\input{tables/scaling.tex}}
+\caption{Synthetic 768-d vectors, 1 thread, top-10\M. No relevance claims. sq4: our 4-bit scalar codes with a per-byte lookup table.}\label{tab:scale}
+\end{table}
+Table~\ref{tab:scale}. The 10M\,$\times$\,768 TurboQuant 4-bit index is 3.88\,GB on disk and is OOM-killed under both caps\M; arithmetic said ``about 4\,GB'', which is already 90\% of a 4\,GiB cap before the process, its allocator and page cache are counted. 2-bit (1.96\,GB) fits under 4\,GiB with p50 123\,ms\M. 1-bit codes (0.96\,GB) stream from SSD in 32\,MiB windows under a 1\,GiB cap with p50 251--318\,ms\M. Float32 for 1M vectors (3.07\,GB) is OOM-killed when read into RAM under 1\,GiB and streams at 1.34\,s per query\M.
+
+\textbf{Kernels.} The hand-written AVX-512 VPOPCNTDQ Hamming kernel was the \emph{slowest} of three in every 1-bit configuration; the compiler's POPCNT path was fastest (Table~\ref{tab:kern})\M. All three produced identical rankings (one checksum per configuration)\M. With 96-byte records the 512-bit loop runs once plus a 4-word scalar tail and a horizontal reduction per vector, so per-vector overhead dominates; a batched kernel over many records is the obvious fix and is left to future work. RAM vs streaming differed by at most $\sim$20\%, and in one configuration streaming was faster\M, so at this record size the scan is not limited by SSD reads once data is cached.
+\begin{table}[t]\centering\small
+\input{tables/kernels.tex}
+\caption{1-bit scan p50 (ms), 4\,GiB cap\M.}\label{tab:kern}
+\end{table}
+
+\section{Discussion}
+\textbf{What the Bible demo tests.} It makes the vocabulary gap concrete and shows that ``which method'' is really ``which query type''. It does \emph{not} test generalisation: 60 queries, one translation, one passage size.
+\textbf{Quantisation is not where retrieval breaks.} At 4 bits the loss is within noise and the misses are the same misses; the larger decisions are lexical vs dense and whether to add structure. \textbf{Budgets bind late.} Below $\sim$100k passages a 1\,GiB cap is decided by the encoder, not the index; the index format starts to matter at millions of vectors, and then the gap between arithmetic size and serving peak decides whether it fits.
+\textbf{Systems details matter.} Page-cache accounting, the encoder, Python itself and the record layout of a scan moved results more than kernel choice did.
+
+\section{Threats to validity}
+The Bible queries, gold labels and Prolog KB were written by one author, and the KB parser was debugged while looking at relational test queries (one fix: allowing a title before a name, ``King David''). Relational results are therefore optimistic; a blind query set and automatic fact extraction are planned (Codex tasks T3, T4). One encoder, one machine, one repetition of the matrix; FiQA's index was built on 1 CPU while other runs used the other CPU. $n{=}20$ per Bible type gives wide CIs. Peak memory includes reclaimable cache. The scaling run uses Gaussian vectors and says nothing about recall.
+
+\section{Conclusion}
+Within 1--4\,GiB, BM25 is the cheapest strong baseline, dense retrieval is what you pay for when users paraphrase, 4-bit vectors are nearly free in quality, and a small symbolic layer helps exactly the questions the other two miss --- under the caveat that our rules were hand-written. At 10M vectors the arithmetic size of an index is not its serving peak. And the passage this started with is still not found.
+
+\appendix
+\section{Reproduction}
+\small\begin{verbatim}
+pip install -r requirements.txt
+apt-get install swi-prolog-nox
+for d in bible scifact nfcorpus fiqa; do
+  python -m ctrlf.build $d; done
+sudo python scripts/run_matrix.py \
+  bible,bible-pilot,scifact,nfcorpus,fiqa all 4,1
+python scripts/summarize.py
+python scripts/make_tables.py
+python scripts/plots.py
+cd rust && cargo build --release
+./target/release/ctrlf-scan gen ../scaling/1M 1000000 768 7 1
+./target/release/ctrlf-scan gen ../scaling/10M 10000000 768 7 0
+sudo python scripts/scaling.py
+\end{verbatim}
+Raw per-query rankings and latencies: \texttt{results/runs/}; run log with peaks and OOMs: \texttt{results/runs.jsonl}; scaling: \texttt{results/scaling.jsonl}. OCaml and Q\# experiments are deferred (\texttt{docs/CODEX\_TASKS.md}).
+
+\begin{thebibliography}{9}\small
+\bibitem{turboquant} A.~Zandieh, M.~Daliri, M.~Hadian, V.~Mirrokni. TurboQuant: Online vector quantization with near-optimal distortion rate. arXiv:2504.19874, 2025.
+\bibitem{bpr} I.~Yamada, A.~Asai, H.~Hajishirzi. Efficient passage retrieval with hashing for open-domain question answering. ACL 2021 (short).
+\bibitem{diskann} S.~Jayaram Subramanya et al. DiskANN: Fast accurate billion-point nearest neighbor search on a single node. NeurIPS 2019.
+\bibitem{colbertserve} ColBERT-serve: Efficient multi-stage memory-mapped scoring. arXiv:2504.14903, 2025.
+\bibitem{cliopatria} J.~Wielemaker et al. ClioPatria: A SWI-Prolog infrastructure for the Semantic Web. Semantic Web 7(5), 2016.
+\bibitem{beir} N.~Thakur et al. BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models. NeurIPS Datasets \& Benchmarks 2021. arXiv:2104.08663.
+\bibitem{santhanam} K.~Santhanam et al. Moving beyond downstream task accuracy for information retrieval benchmarking. Findings of ACL 2023.
+\end{thebibliography}
+\end{document}

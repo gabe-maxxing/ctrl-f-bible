@@ -1,0 +1,37 @@
+{
+  "dataset": "scifact",
+  "n_docs": 5183,
+  "n_queries": 300,
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "threads_build": 2,
+  "fts5": {
+    "build_s": 0.19775482599993666,
+    "ssd_bytes": 15867904
+  },
+  "encode": {
+    "build_s": 148.57118878199992,
+    "dim": 384
+  },
+  "f32": {
+    "build_s": 0.0,
+    "ssd_bytes": 7961216
+  },
+  "tv2": {
+    "build_s": 0.041156660999945416,
+    "ssd_bytes": 749892
+  },
+  "tv3": {
+    "build_s": 0.08090849400002753,
+    "ssd_bytes": 1447076
+  },
+  "tv4": {
+    "build_s": 0.09327136499996413,
+    "ssd_bytes": 1447140
+  },
+  "bin1": {
+    "build_s": 0.0010897839999870484,
+    "ssd_bytes": 248912
+  },
+  "peak_rss_build_bytes": 1133600768,
+  "kb_bytes": 0
+}

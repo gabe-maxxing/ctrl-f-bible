@@ -1,0 +1,37 @@
+{
+  "dataset": "bible",
+  "n_docs": 6704,
+  "n_queries": 60,
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "threads_build": 2,
+  "fts5": {
+    "build_s": 0.11193187699996088,
+    "ssd_bytes": 8609792
+  },
+  "encode": {
+    "build_s": 127.03212915400002,
+    "dim": 384
+  },
+  "f32": {
+    "build_s": 0.0,
+    "ssd_bytes": 10297472
+  },
+  "tv2": {
+    "build_s": 0.041108629000063956,
+    "ssd_bytes": 903492
+  },
+  "tv3": {
+    "build_s": 0.08545816399998785,
+    "ssd_bytes": 1748132
+  },
+  "tv4": {
+    "build_s": 0.09146388299996033,
+    "ssd_bytes": 1748196
+  },
+  "bin1": {
+    "build_s": 0.0012674790000346547,
+    "ssd_bytes": 321920
+  },
+  "peak_rss_build_bytes": 1166811136,
+  "kb_bytes": 8073
+}

@@ -1,0 +1,4 @@
+{"n": 1000000, "bits": 4, "build_s": 16.3397336969997, "ssd_bytes": 388845540, "peak_rss_build_bytes": 2318700544}
+{"n": 1000000, "bits": 2, "build_s": 16.482229200999882, "ssd_bytes": 196440324, "peak_rss_build_bytes": 2251636736}
+{"n": 10000000, "bits": 4, "build_s": 159.71805830099993, "ssd_bytes": 3880845540, "peak_rss_build_bytes": 5774708736}
+{"n": 10000000, "bits": 2, "build_s": 166.01230484000007, "ssd_bytes": 1960440324, "peak_rss_build_bytes": 4056330240}

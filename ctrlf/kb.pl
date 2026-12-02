@@ -1,3 +1,4 @@
+:- encoding(utf8).
 % Bible knowledge base for the symbolic retriever.
 % Hand-curated by the author from general Bible knowledge (genealogies, renames, roles).
 % IMPORTANT: written by the same person who wrote the relational test queries, so this

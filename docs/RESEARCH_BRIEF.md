@@ -1,6 +1,6 @@
 # Research brief — Ctrl-F the Bible without holding the index in RAM
 
-**Author:** Gabriel Van Langenhove (Corvus) · **Status:** v0.1, first measured run on one 2-vCPU VM
+**Author:** Gabriel Van Langenhove (Corvus) · **Status:** v0.1, measured on one 2-vCPU VM (Dec 2026)
 
 ## The problem in one line
 Ctrl-F misses "injured stranger" when the text says "wounded him… half dead". Embeddings can bridge that gap, but a dense index wants RAM. When retrieval has to live inside a hard memory cap, what do you lose, which queries do you lose it on, and what does it cost to get it back?
@@ -20,19 +20,19 @@ We compare quality at equal budget and cost at comparable quality, show every po
 The Assembly-level ablation (portable vs POPCNT vs hand-written AVX-512 VPOPCNTDQ Hamming kernel) turned out to be cheap enough to include; OCaml and Q# remain deferred (see `CODEX_TASKS.md`).
 
 ## Claim ledger
-Every expected result carries its status. **H** = hypothesis, **P** = pilot observation, **M** = measured in this repo (see `results/`).
+**H** = hypothesis, **P** = pilot observation, **M** = measured in this repo (`results/`), **A** = arithmetic.
 
 | # | Statement | Status |
 |---|---|---|
-| 1 | BM25 finds literal Bible queries and misses paraphrases | M — see `results/summary.md` |
-| 2 | A hand-given hint "Samaritan" puts Luke 10 on top | P in the original pilot; **not reproduced** here (Luke 17's Samaritan leper ranks first) |
-| 3 | An automatically derived hint (dense PRF) helps paraphrase queries | M |
-| 4 | 4-bit turbovec loses little vs float32 on BEIR | M |
-| 5 | Low-bit and lexical methods fail on largely *different* queries | M (Jaccard table) |
-| 6 | Rules + BM25 recover relational queries that both BM25 and dense miss | M on author-written queries with an author-written KB — optimistic, see threats |
-| 7 | The query encoder, not the index, dominates peak memory at Bible/BEIR scale | M |
-| 8 | 10M × 768 float32 does not fit 4 GiB; 4-bit does on arithmetic | Arithmetic (31 GB / 3.84 GB raw codes, decimal) — scaling run measures the actual peak |
-| 9 | The Hamming scan is memory-bandwidth bound, so a faster kernel helps less end-to-end | M (Rust scaling run) |
+| 1 | BM25 finds literal Bible queries (1.00) and misses paraphrases (0.25) | M |
+| 2 | A hand-given hint "Samaritan" puts Luke 10 on top | P in the original pilot; **not reproduced** (Luke 10 not in BM25 top-10; Luke 17 first) |
+| 3 | An automatic dense-PRF hint helps paraphrases | M: 0.25 → 0.40 on Bible; +0.038 recall@10 on FiQA; still below plain dense |
+| 4 | 4-bit turbovec loses little vs float32 | M: ≤0.007 recall@10 on BEIR; within CI on Bible |
+| 5 | Low-bit and lexical methods fail on different queries | M: Jaccard 0.90–0.98 (f32 vs 4-bit) vs 0.37–0.61 (BM25 vs dense) |
+| 6 | Rules + BM25 recover relational queries both baselines miss | M, optimistic: relational 0.80 vs 0.65 BM25 / 0.55 dense; author-written KB |
+| 7 | The encoder, not the index, sets the memory floor at ≤57k docs | M: ~600 MiB vs ~60 MiB |
+| 8 | 10M × 768 float32 ≈ 30.7 GB, 4-bit ≈ 3.84 GB raw | A; measured: 4-bit index 3.88 GB is OOM-killed under 4 GiB, 2-bit fits |
+| 9 | A faster Hamming kernel helps less end-to-end | M, stronger than expected: hand-written AVX-512 was slowest; POPCNT fastest |
 | 10 | Results generalise to other encoders / bigger judged corpora | H — not tested |
 
 ## Threats to validity (short)

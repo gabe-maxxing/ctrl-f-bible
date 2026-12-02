@@ -1,0 +1,34 @@
+\begin{tabular}{llrrrr}
+\toprule
+N & Representation / mode & Index GB & Cap & Peak MiB & p50 ms \\
+\midrule
+1M & bin1 / stream / popcnt & 0.10 & 1 GiB & 126 & 26.8 \\
+1M & bin1 / stream / popcnt & 0.10 & 4 GiB & 126 & 24.8 \\
+1M & bin1 / ram / popcnt & 0.10 & 1 GiB & 186 & 21.4 \\
+1M & bin1 / ram / popcnt & 0.10 & 4 GiB & 169 & 21.1 \\
+1M & sq4 / stream / portable & 0.38 & 1 GiB & 402 & 284.3 \\
+1M & sq4 / stream / portable & 0.38 & 4 GiB & 402 & 280.0 \\
+1M & sq4 / ram / portable & 0.38 & 1 GiB & 736 & 229.1 \\
+1M & sq4 / ram / portable & 0.38 & 4 GiB & 736 & 226.2 \\
+1M & f32 / stream / portable & 3.07 & 1 GiB & 1024 & 1340.9 \\
+1M & f32 / stream / portable & 3.07 & 4 GiB & 2965 & 835.1 \\
+1M & f32 / ram / portable & 3.07 & 1 GiB & 1024 & \textbf{OOM} \\
+1M & f32 / ram / portable & 3.07 & 4 GiB & 4096 & 650.0 \\
+1M & tv4 & 0.39 & 1 GiB & 865 & 10.9 \\
+1M & tv4 & 0.39 & 4 GiB & 865 & 10.7 \\
+1M & tv2 & 0.20 & 1 GiB & 497 & 10.7 \\
+1M & tv2 & 0.20 & 4 GiB & 497 & 9.3 \\
+10M & bin1 / stream / popcnt & 0.96 & 1 GiB & 951 & 250.8 \\
+10M & bin1 / stream / popcnt & 0.96 & 4 GiB & 949 & 237.2 \\
+10M & bin1 / ram / popcnt & 0.96 & 1 GiB & 1024 & 209.6 \\
+10M & bin1 / ram / popcnt & 0.96 & 4 GiB & 1835 & 246.9 \\
+10M & sq4 / stream / portable & 3.84 & 1 GiB & 1024 & 3627.2 \\
+10M & sq4 / stream / portable & 3.84 & 4 GiB & 3697 & 2811.4 \\
+10M & sq4 / ram / portable & 3.84 & 1 GiB & 1024 & \textbf{OOM} \\
+10M & sq4 / ram / portable & 3.84 & 4 GiB & 4096 & 2403.8 \\
+10M & tv4 & 3.88 & 1 GiB & 1024 & \textbf{OOM} \\
+10M & tv4 & 3.88 & 4 GiB & 4096 & \textbf{OOM} \\
+10M & tv2 & 1.96 & 1 GiB & 1024 & \textbf{OOM} \\
+10M & tv2 & 1.96 & 4 GiB & 4096 & 122.5 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,17 @@
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{scifact} & \multicolumn{2}{c}{nfcorpus} & \multicolumn{2}{c}{fiqa} \\
+Method & R@10 & Peak MiB & R@10 & Peak MiB & R@10 & Peak MiB \\
+\midrule
+exact & 0.000 & 59 & 0.067 & 54 & 0.002 & 187 \\
+bm25 & 0.821 & 52 & 0.152 & 48 & 0.311 & 151 \\
+bm25{+}auto-hint & 0.818 & 622 & 0.156 & 612 & 0.349 & 947 \\
+dense-f32 & 0.790 & 614 & 0.159 & 606 & 0.441 & 957 \\
+tv4 & 0.785 & 603 & 0.158 & 598 & 0.447 & 812 \\
+tv2 & 0.787 & 601 & 0.158 & 597 & 0.434 & 801 \\
+bin1 & 0.723 & 599 & 0.135 & 596 & 0.372 & 819 \\
+bin1{+}rescore200 & 0.790 & 608 & 0.156 & 601 & 0.440 & 904 \\
+tv2{+}rescore50 & 0.790 & 609 & 0.159 & 603 & 0.441 & 626 \\
+hybrid-bm25-dense & 0.855 & 612 & 0.172 & 604 & 0.439 & 890 \\
+\bottomrule
+\end{tabular}
