@@ -40,3 +40,18 @@ Each task: **input → output → acceptance check**. Run everything on a machin
 **T9. Q# stretch.** Grover search over an 8–16 item synthetic candidate set with a marked best match.
 - Output: `quantum/`, circuit depth, qubit count, T-count, state-preparation cost reported separately.
 - Check: stays out of every RAM/latency chart; documented as a demonstration only.
+
+## P1b — day-2 follow-ups (low memory)
+
+**T10. Distilled mini-encoder (GPU laptop).** Distil `all-MiniLM-L6-v2` into a static or 2-layer model ≤ 8 MB (model2vec distillation or a tiny transformer), int8, ONNX.
+- Output: `models/mini/`, corpus re-embedded, `rust:pq16+r200` run with the mini model.
+- Check: Bible/BEIR quality within the CI of the int8 MiniLM; cgroup cap ≤ 32 MiB with `scripts/cg_run.sh`.
+
+**T11. FM-index Ctrl-F.** Build an FM-index (BWT + wavelet tree) over the KJV text for exact substring search on compressed text.
+- Output: `fmindex/` (Rust, e.g. the `bio` crate's FM-index), index size vs raw text vs FTS5, query latency.
+- Check: returns the same hits as `exact` (SQLite LIKE) for all 60 queries.
+
+**T12. Real 10M end-to-end.** MS MARCO passage (8.8M) with the int8 encoder: corpus embed on GPU, PQ16/48 + OPQ, `spq` streaming + SSD rescoring, run under 128/256 MiB with `scripts/cg_run.sh`.
+- Check: MRR@10 on dev-small within 0.01 of float32 brute force.
+
+**T13. JPEG-style quantiser in Rust.** Port `scripts/jpeg_bits.py` (PCA + variance bit allocation) to `rust-serve` as a dense backend; compare with OPQ at 16/24 B.
