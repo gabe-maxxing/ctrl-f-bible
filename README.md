@@ -4,7 +4,7 @@
 
 This repo measures what retrieval methods **lose** and what they **cost** when the whole pipeline must fit in a hard memory cap: **4 GiB and 1 GiB, kernel-enforced with cgroups, page cache included, OOM kills recorded as results.**
 
-📄 **[Paper (PDF)](paper/paper.pdf)** · ✍️ **[Blog part 1](blog/01-ctrl-f-the-bible.md)** · **[Blog part 2: the 4 GB that didn't fit](blog/02-the-4gb-that-didnt-fit.md)** · 📊 **[All results](results/summary.md)**
+📄 **[Paper (PDF)](paper/paper.pdf)** · 🧑‍💻 **[For engineers](blog/for-engineers.md)** · 🙋 **[For everyone](blog/for-everyone.md)** · ✍️ [Story](blog/01-ctrl-f-the-bible.md) · [The 4 GB that didn't fit](blog/02-the-4gb-that-didnt-fit.md) · 📊 **[All results](results/summary.md)**
 
 ## Headline results (all measured, single machine, see paper for CIs)
 
